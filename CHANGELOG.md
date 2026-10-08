@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.1.2
 
+- New look: a faint OMAPANDORA, in the font of the Omarchy logo, repeats
+  in diagonal rows behind the full player and the mini player. It uses the
+  theme's accent color, so it changes with the theme.
 - Fixed: the full player could get stuck open but treated as closed (no big
   album art, flat visualizer, Esc not closing, the bar icon opening the mini
   player on top). Moving the window to another monitor briefly hides it, and

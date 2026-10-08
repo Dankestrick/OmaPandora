@@ -304,6 +304,12 @@ Item {
         root.requestClose()
     }
 
+    // Faint OMAPANDORA behind the whole window.
+    NameBackdrop {
+      fontFamily: root.fontFamily
+      color: root.accent
+    }
+
     FocusScope {
       id: keyRoot
       anchors.fill: parent

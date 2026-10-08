@@ -13,8 +13,10 @@ Plugin id: `io.github.dankestrick.omapandora`
 
 ## Themes
 
-Switch your Omarchy theme and both players follow it. Each row is the same
-theme, full player on the left and mini player on the right.
+Switch your Omarchy theme and both players follow it. Behind everything, a
+faint OMAPANDORA in the font of the Omarchy logo repeats in diagonal rows, in
+the theme's accent color, so it changes with the theme too. Each row is the
+same theme, full player on the left and mini player on the right.
 
 | Full player | Mini player |
 | --- | --- |

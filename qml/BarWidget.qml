@@ -292,6 +292,15 @@ BarWidget {
       }
     }
 
+    // Faint OMAPANDORA behind the mini player, out to its border.
+    NameBackdrop {
+      anchors.fill: contentColumn
+      anchors.margins: -(popup.padding - Style.space(2))
+      fontFamily: root.bar ? root.bar.fontFamily : Style.font.family
+      copyWidth: 0.55
+      strength: 0.12
+    }
+
     Column {
       id: contentColumn
       anchors.fill: parent
