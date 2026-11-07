@@ -27,8 +27,11 @@ Item {
 
   readonly property string pluginId: manifest && manifest.id
     ? String(manifest.id) : "io.github.dankestrick.omapandora"
+  WindowLook { id: windowLook }
   readonly property color foreground: Color.foreground
-  readonly property color background: Util.alpha(Color.background, 0.8)
+  // Opaque forces a solid fill. Transparent and glassy keep today's 80%.
+  // Glassy blurs that see-through fill in Hyprland.
+  readonly property color background: Util.alpha(Color.background, windowLook.opaque ? 1 : 0.8)
   readonly property color accent: Color.accent
   readonly property color muted: Color.muted
   readonly property string fontFamily: Style.font.family
@@ -813,7 +816,7 @@ Item {
                       required property var modelData
                       width: stationList.width
                       height: Style.space(44)
-                      radius: Style.spacing.labelGap
+                      radius: Style.cornerRadius
                       readonly property bool selected: root.service
                         && String(root.service.stationPath) === String(modelData.path)
                       readonly property bool cursor: {
