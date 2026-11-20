@@ -300,7 +300,8 @@ Item {
     color: root.background
     implicitWidth: 1440
     implicitHeight: 900
-    minimumSize: Qt.size(1100, 700)
+    // Tiled, Hyprland sizes it to share the screen, so it can go smaller.
+    minimumSize: root.service && root.service.windowTiled ? Qt.size(640, 480) : Qt.size(1100, 700)
 
     onVisibleChanged: {
       if (!visible && root.opened && !root.closingFromHost && !root.movingScreen)
@@ -566,8 +567,8 @@ Item {
 
               Row {
                 width: Math.max(80, parent.width - headerMiniSwitch.width
-                  - helpButton.width - refreshButton.width - closeButton.width
-                  - parent.spacing * 4)
+                  - tileButton.width - helpButton.width - refreshButton.width - closeButton.width
+                  - parent.spacing * 5)
                 spacing: Style.space(8)
                 anchors.verticalCenter: parent.verticalCenter
 
@@ -609,6 +610,15 @@ Item {
                   text: "Show mini player"
                   fontFamily: root.fontFamily
                 }
+              }
+
+              Button {
+                id: tileButton
+                readonly property bool tiled: !!(root.service && root.service.windowTiled)
+                iconText: tiled ? "󰖲" : "󰕰"
+                foreground: root.foreground
+                tooltipText: tiled ? "Float in the middle" : "Tile with your windows"
+                onClicked: if (root.service) root.service.setWindowTiled(!tiled)
               }
 
               Button {

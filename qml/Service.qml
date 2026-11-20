@@ -315,17 +315,42 @@ Item {
     }
   }
 
+  // Hyprland takes Lua for dispatch: hl.dsp.window.*({ window = ... }).
+  readonly property string windowMatch: "title:^(OmaPandora)$"
+  function hyprWindow(call, args) {
+    return "dispatch hl.dsp.window." + call + "({ " + (args ? args + ", " : "")
+      + "window = \"" + windowMatch + "\" })"
+  }
+  // The float/tile part of the batch: tiled lets Hyprland place it like
+  // any other window; floating puts it back at its size in the middle.
+  function layoutBatch() {
+    if (windowTiled) return [hyprWindow("float", "action = \"unset\"")]
+    return [
+      hyprWindow("float", "action = \"set\""),
+      hyprWindow("resize", "x = 1440, y = 900, relative = false"),
+      hyprWindow("center", "")
+    ]
+  }
+  function runHypr(steps) {
+    pinMonProc.command = ["timeout", "5", "hyprctl", "--batch", steps.join("; ")]
+    pinMonProc.running = true
+  }
+
   function pinWindowToPreferredScreen() {
     var name = String(preferredScreenName || "")
+    var steps = []
     // Monitor names go into a hyprctl batch string; allow only plain names.
-    if (!name || !/^[A-Za-z0-9_.-]+$/.test(name)) return
-    pinMonProc.command = [
-      "timeout", "5", "hyprctl", "--batch",
-      "dispatch focuswindow title:^(OmaPandora)$; "
-        + "dispatch movewindow mon:" + name + "; "
-        + "dispatch centerwindow"
-    ]
-    pinMonProc.running = true
+    if (name && /^[A-Za-z0-9_.-]+$/.test(name))
+      steps.push(hyprWindow("move", "monitor = \"" + name + "\""))
+    runHypr(steps.concat(windowTiled ? layoutBatch() : [hyprWindow("center", "")]))
+  }
+
+  // Tiled or floating full player, remembered in its own small file.
+  property bool windowTiled: false
+  function setWindowTiled(on) {
+    windowTiled = !!on
+    windowFile.setText(JSON.stringify({ tiled: windowTiled }) + "\n")
+    runHypr(layoutBatch())
   }
 
   IpcHandler {
@@ -445,6 +470,16 @@ Item {
       root.pinnedRaw = []
       root.pinsState = error === FileViewError.FileNotFound ? "ok" : "unreadable"
       if (root.pinsError) root.lastError = root.pinsError
+    }
+  }
+
+  FileView {
+    id: windowFile
+    path: Quickshell.env("HOME") + "/.config/omarchy/omapandora-window.json"
+    printErrors: false
+    atomicWrites: true
+    onLoaded: {
+      try { root.windowTiled = JSON.parse(text()).tiled === true } catch (e) { root.windowTiled = false }
     }
   }
 
