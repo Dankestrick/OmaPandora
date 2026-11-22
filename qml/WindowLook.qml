@@ -20,7 +20,7 @@ Item {
   Process {
     id: probe
     running: true
-    command: ["bash", "-c", "d=\"$HOME/.local/state/omarchy/toggles/hypr\"; if [[ -f \"$d/window-opaque.lua\" ]]; then echo opaque; elif [[ -f \"$d/window-glassy.lua\" ]]; then echo glassy; else echo transparent; fi"]
+    command: ["timeout", "3", "bash", "-c", "d=\"$HOME/.local/state/omarchy/toggles/hypr\"; if [[ -f \"$d/window-opaque.lua\" ]]; then echo opaque; elif [[ -f \"$d/window-glassy.lua\" ]]; then echo glassy; else echo transparent; fi"]
     stdout: SplitParser {
       onRead: function (line) {
         var next = String(line).trim()

@@ -20,6 +20,8 @@ OmaPandora/
 │   ├── Service.qml        Pithos / MPRIS / pins. Manifest service.
 │   ├── Api.js             Shared helpers. Import as "Api.js" from qml/.
 │   ├── Visualizer.qml     Cava bars.
+│   ├── LyricsStage.qml    Lyrics strip + the big sung word (full player).
+│   ├── WindowLook.qml     Follows Omarchy's window transparency switch.
 │   ├── TransportButton.qml
 │   ├── PlaybackSlider.qml
 │   └── ArtImage.qml       Album art (local files from Pithos only).
@@ -27,6 +29,7 @@ OmaPandora/
 ├── helpers/               Programs QML launches. Do not put these in qml/.
 │   ├── pithosctl          Python: MPRIS, launch, quit, pin save.
 │   ├── cava-run           Pulse sink-monitor wrapper for cava.
+│   ├── lyrics             Synced lyrics from lrclib.net (curl + jq).
 │   └── cava.conf          Reference config. cava-run pipes its own; no file.
 │
 ├── docs/                  Human guides. Not loaded by Omarchy.

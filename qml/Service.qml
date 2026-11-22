@@ -430,7 +430,7 @@ Item {
       root.lyricState = "loading"
       lyricsProc.running = false
       var len = root.lengthSeconds > 0 && root.lengthSeconds < 36000 ? Math.round(root.lengthSeconds) : 0
-      lyricsProc.command = [root.lyricsHelper, root.artist, root.title, root.album, String(len)]
+      lyricsProc.command = ["timeout", "25", root.lyricsHelper, root.artist, root.title, root.album, String(len)]
       lyricsProc.running = true
     }
   }

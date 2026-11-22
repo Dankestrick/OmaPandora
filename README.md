@@ -11,6 +11,15 @@ Pandora has no public hobby OAuth for a bar plugin.
 
 Plugin id: `io.github.dankestrick.omapandora`
 
+## Lyrics
+
+When a song has synced lyrics on [lrclib.net](https://lrclib.net), the full
+player shows them in Now Playing: the words slide right to left under the album
+art, and the word being sung drops down big in the middle, then floats back up
+into the line. lrclib times whole lines, so each word's timing is spread over
+its line by syllables. No lyrics for a song, nothing shows and the visualizer
+takes the space back.
+
 ## Themes
 
 Switch your Omarchy theme and both players follow it. Behind everything, a
@@ -154,10 +163,15 @@ Something not working? See [docs/troubleshooting.md](docs/troubleshooting.md).
 ## Permissions and safety
 
 - No sudo or pkexec is required.
-- No network access of its own. Pithos talks to Pandora and downloads the album
-  art into its own cache; OmaPandora only shows those local files.
+- Network: only for lyrics, and only while the full player is open. For each
+  new song, `helpers/lyrics` makes up to two HTTPS requests to lrclib.net with
+  the artist, title, album and song length (nothing else, no account, no
+  cookies). Each request has an 8 second limit, a 4 MB size limit and no
+  redirects, and at most 200 KB of lyrics comes back to the shell. Lyrics are
+  shown as plain text. Pithos talks to Pandora and downloads the album art into
+  its own cache; OmaPandora only shows those local files.
 - Programs it runs: Pithos (`/usr/bin/pithos`, only if it isn't already
-  running), cava for the visualizer, and hyprctl to move its own player window
+  running), cava for the visualizer, curl and jq for the lyrics lookup, and hyprctl to move its own player window
   to the monitor under the mouse. Every helper and hyprctl run has a time
   limit.
 - Files it writes: `~/.config/omarchy/omapandora-pins.json` (your pinned

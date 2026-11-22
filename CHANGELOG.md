@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.3
+
+- Lyrics in the full player: songs with synced lyrics on lrclib.net show them
+  in Now Playing. The words slide right to left under the album art and the
+  word being sung drops down big in the middle, then floats back up. Word
+  timing is spread over each line by syllables. The visualizer is shorter
+  while lyrics show. Looked up only while the full player is open (see
+  Permissions and safety in the README).
+- Tile / float button in the full player's header: tile it with your windows
+  or float it in the middle. Window moves use Hyprland's Lua dispatch.
+- The full player follows Omarchy's window transparency switch: opaque paints
+  it solid, transparent and glassy keep the 80% fill.
+
 ## 0.1.2
 
 - New look: a faint OMAPANDORA, in the font of the Omarchy logo, repeats
