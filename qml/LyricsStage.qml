@@ -6,7 +6,7 @@ import QtQuick
 // up into its spot in the strip when the next word drops.
 //
 // lrclib only times whole lines, so each line's words are spread over the
-// time until the next line (longer words get a little more).
+// line by syllables.
 Item {
   id: stage
 
@@ -25,6 +25,13 @@ Item {
   property int tickerSize: 18
 
   // ── Words with estimated times ────────────────
+  // Rough syllable count: groups of vowels (a trailing silent e doesn't count).
+  function syllables(word) {
+    var w = String(word).toLowerCase().replace(/[^a-z]/g, "")
+    if (!w) return 1
+    var n = (w.replace(/e$/, "").match(/[aeiouy]+/g) || []).length
+    return Math.max(1, n)
+  }
   readonly property var words: {
     var out = []
     for (var i = 0; i < lines.length; i++) {
@@ -32,27 +39,41 @@ Item {
       var end = i + 1 < lines.length ? lines[i + 1].time : t + 4
       var parts = String(lines[i].text || "").split(/\s+/).filter(function(w) { return w !== "" })
       if (!parts.length) { out.push({ text: "♪", time: t, line: i }); continue }
-      var chars = parts.reduce(function(n, w) { return n + w.length + 1 }, 0)
-      // sung over at most the gap to the next line, about a quarter second a word
-      var span = Math.min(Math.max(0.3, end - t - 0.15), Math.max(0.9, parts.length * 0.32))
+      // Spread the words over the whole line, by syllables (singers hold long
+      // words longer). A line followed by a long instrumental gap stops after
+      // a sensible singing time instead of stretching into the gap.
+      var syl = parts.map(stage.syllables)
+      var total = syl.reduce(function(n, v) { return n + v }, 0)
+      var gap = end - t
+      var span = Math.min(gap * 0.92, Math.max(1.0, total * 0.42 + 0.8))
       var at = t
       for (var k = 0; k < parts.length; k++) {
         out.push({ text: parts[k], time: at, line: i })
-        at += span * (parts[k].length + 1) / chars
+        at += span * syl[k] / total
       }
     }
     return out
   }
 
   // Smooth position between the service's reports.
+  // A report a hair behind our running clock is ignored (it would step the
+  // word back); a real jump (seek, new song) is taken as is.
   property real smooth: 0
+  property real base: 0
   property real stamp: 0
-  onPositionChanged: { smooth = position; stamp = Date.now() }
+  onPositionChanged: {
+    var est = playing ? base + (Date.now() - stamp) / 1000 : smooth
+    base = (position < est && est - position < 0.8) ? est : position
+    stamp = Date.now()
+    smooth = base
+  }
+  // pause/resume: the clock picks up where it stopped
+  onPlayingChanged: { base = smooth; stamp = Date.now() }
   Timer {
     interval: 40
     repeat: true
     running: stage.active && stage.playing && stage.words.length > 0
-    onTriggered: stage.smooth = stage.position + (Date.now() - stage.stamp) / 1000
+    onTriggered: stage.smooth = stage.base + (Date.now() - stage.stamp) / 1000
   }
 
   readonly property int current: {
