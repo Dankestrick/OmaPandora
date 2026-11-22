@@ -300,7 +300,9 @@ Item {
 
   function openFullPlayer() {
     if (!shell) return
-    rememberScreen(preferredScreenName || focusedScreenName())
+    // Opened from a keybind, IPC or another shell (not the bar icon): use the
+    // monitor you're on, not the one it was last opened on.
+    rememberScreen(focusedScreenName() || preferredScreenName)
     miniScreenName = ""
     displayMode = "full"
     if (typeof shell.summon === "function") shell.summon(pluginId, "{}")
