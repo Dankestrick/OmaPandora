@@ -674,6 +674,9 @@ Item {
                 radius: Style.cornerRadius
                 borderSpec: root.frameSpec(root.browseTarget === "player")
 
+                id: nowPane
+                readonly property bool hasLyrics: !!(root.service && root.service.lyricState === "ready")
+
                 Row {
                   id: nowPlayingHeader
                   anchors.left: parent.left
@@ -784,12 +787,42 @@ Item {
                   }
                 }
 
+                // Lyrics: words slide along under the album art, the sung one big in the middle.
+                LyricsStage {
+                  id: lyricsStage
+                  anchors.left: parent.left
+                  anchors.right: parent.right
+                  anchors.top: parent.top
+                  anchors.bottom: visualizer.top
+                  anchors.topMargin: Style.space(10)
+                  anchors.leftMargin: Style.space(10)
+                  anchors.rightMargin: Style.space(10)
+                  visible: nowPane.hasLyrics
+                  active: root.opened && root.currentTab === "nowplaying" && nowPane.hasLyrics
+                  lines: root.service ? root.service.lyricLines : []
+                  position: root.service ? root.service.positionSeconds : 0
+                  playing: !!(root.service && root.service.playing)
+                  foreground: root.foreground
+                  accent: root.accent
+                  muted: root.muted
+                  fontFamily: root.fontFamily
+                  tickerHeight: Style.space(34)
+                  bigSize: Math.max(36, Math.min(84, Math.round(width / 10)))
+                  // the strip right under the album art, the big word midway between it and the bars
+                  tickerY: nowPlayingHeader.y + nowPlayingHeader.height - y + Style.space(10)
+                  bigCenterY: (tickerY + tickerHeight + height) / 2
+                  z: 2
+                }
+
                 Visualizer {
+                  id: visualizer
                   anchors.left: parent.left
                   anchors.right: parent.right
                   anchors.bottom: parent.bottom
                   anchors.margins: Style.space(10)
-                  height: Math.round(parent.height * 0.5)
+                  // shorter now that lyrics share the pane
+                  height: Math.round(parent.height * (nowPane.hasLyrics ? 0.2 : 0.35))
+                  Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.InOutQuad } }
                   playing: !!(root.service && root.service.playing)
                   active: root.opened && root.currentTab === "nowplaying"
                   barColor: root.accent

@@ -409,6 +409,48 @@ Item {
     id: pinMonProc
   }
 
+  // ── Lyrics (full player) ──────────────────────
+  // Synced lyrics from lrclib.net (helpers/lyrics), looked up only while the
+  // full player is open. Lines are [{ time, text }].
+  readonly property string lyricsHelper: Api.helperPath(Qt.resolvedUrl("../helpers/lyrics"))
+  property var lyricLines: []
+  property string lyricState: "none"   // "loading", "ready" or "none"
+  property string lyricsFetchedKey: ""
+  readonly property string lyricsKey: uiVisible && displayMode === "full" && connected && title !== ""
+    ? artist + "\u0001" + title : ""
+  onLyricsKeyChanged: lyricsDebounce.restart()
+
+  Timer {
+    id: lyricsDebounce
+    interval: 400
+    onTriggered: {
+      if (!root.lyricsKey || root.lyricsKey === root.lyricsFetchedKey) return
+      root.lyricsFetchedKey = root.lyricsKey
+      root.lyricLines = []
+      root.lyricState = "loading"
+      lyricsProc.running = false
+      var len = root.lengthSeconds > 0 && root.lengthSeconds < 36000 ? Math.round(root.lengthSeconds) : 0
+      lyricsProc.command = [root.lyricsHelper, root.artist, root.title, root.album, String(len)]
+      lyricsProc.running = true
+    }
+  }
+
+  Process {
+    id: lyricsProc
+    stdout: StdioCollector {
+      onStreamFinished: {
+        var out = []
+        var rows = String(text).split("\n")
+        for (var i = 0; i < rows.length; i++) {
+          var r = rows[i].match(/^\[(\d+):(\d+(?:\.\d+)?)\](.*)$/)
+          if (r) out.push({ time: parseInt(r[1]) * 60 + parseFloat(r[2]), text: r[3].trim() })
+        }
+        root.lyricLines = out
+        root.lyricState = out.length ? "ready" : "none"
+      }
+    }
+  }
+
   Timer {
     id: poll
     interval: root.uiVisible ? 1200 : 4000
