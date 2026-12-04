@@ -784,6 +784,35 @@ Item {
                           })
                       }
                     }
+
+                    Row {
+                      spacing: Style.space(8)
+                      height: lyricsSwitch.implicitHeight
+
+                      Text {
+                        textFormat: Text.PlainText
+                        text: "Lyrics"
+                        color: root.foreground
+                        font.family: root.fontFamily
+                        font.pixelSize: Style.font.body
+                        anchors.verticalCenter: parent.verticalCenter
+                      }
+
+                      ToggleSwitch {
+                        id: lyricsSwitch
+                        checked: !!(root.service && root.service.lyricsEnabled)
+                        foreground: root.foreground
+                        anchors.verticalCenter: parent.verticalCenter
+                        onToggled: if (root.service)
+                          root.service.setLyricsEnabled(!root.service.lyricsEnabled)
+
+                        PanelToolTip {
+                          visible: lyricsSwitch.containsMouse
+                          text: "Look up lyrics for this song"
+                          fontFamily: root.fontFamily
+                        }
+                      }
+                    }
                   }
                 }
 

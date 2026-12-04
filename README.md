@@ -13,12 +13,22 @@ Plugin id: `io.github.dankestrick.omapandora`
 
 ## Lyrics
 
-When a song has synced lyrics on [lrclib.net](https://lrclib.net), the full
-player shows them in Now Playing: the words slide right to left under the album
-art, and the word being sung drops down big in the middle, then floats back up
-into the line. lrclib times whole lines, so each word's timing is spread over
-its line by syllables. No lyrics for a song, nothing shows and the visualizer
-takes the space back.
+Lyrics are **off** until you turn them on. Nothing is sent to lrclib.net before
+that.
+
+Turn them on with the **Lyrics** switch in the full player's Now Playing pane.
+Flip it again to turn them off. Your choice is saved in
+`~/.config/omarchy/omapandora-window.json` with the tile/float choice.
+Closing the full player stops a lookup that was already going. Open it again
+with Lyrics on and that song is looked up again.
+
+While Lyrics is on and the full player is open, a song that has synced lyrics
+on [lrclib.net](https://lrclib.net) shows them in Now Playing: the words slide
+right to left under the album art, and the word being sung drops down big in
+the middle, then floats back up into the line. lrclib times whole lines, so
+each word's timing is spread over its line by syllables. No lyrics for a song,
+nothing shows and the visualizer takes the space back. The lookup sends that
+song's artist, title, album and length, and nothing else.
 
 ## Themes
 
@@ -163,19 +173,23 @@ Something not working? See [docs/troubleshooting.md](docs/troubleshooting.md).
 ## Permissions and safety
 
 - No sudo or pkexec is required.
-- Network: only for lyrics, and only while the full player is open. For each
-  new song, `helpers/lyrics` makes up to two HTTPS requests to lrclib.net with
-  the artist, title, album and song length (nothing else, no account, no
-  cookies). Each request has an 8 second limit, a 4 MB size limit and no
-  redirects, and at most 200 KB of lyrics comes back to the shell. Lyrics are
-  shown as plain text. Pithos talks to Pandora and downloads the album art into
-  its own cache; OmaPandora only shows those local files.
+- Network: only for lyrics, and only when Lyrics is on (it ships off) and the
+  full player is open. Turning Lyrics off or closing the player stops the
+  lookup. For each new song while that's on, `helpers/lyrics` makes up to two
+  HTTPS requests to lrclib.net with the artist, title, album and song length
+  (nothing else, no account, no cookies). Each request has an 8 second limit,
+  a 4 MB size limit and no redirects, and at most 200 KB of lyrics comes back
+  to the shell. The player keeps at most 400 lines of that, and shows the words
+  as plain text. Pithos talks to Pandora and downloads the album art into its
+  own cache; OmaPandora only shows those local files.
 - Programs it runs: Pithos (`/usr/bin/pithos`, only if it isn't already
   running), cava for the visualizer, curl and jq for the lyrics lookup, and hyprctl to move its own player window
   to the monitor under the mouse. Every helper and hyprctl run has a time
   limit.
 - Files it writes: `~/.config/omarchy/omapandora-pins.json` (your pinned
-  stations, private to you, mode 0600) and the Pithos PID file in the
+  stations, private to you, mode 0600),
+  `~/.config/omarchy/omapandora-window.json` (tile/float and Lyrics on/off)
+  and the Pithos PID file in the
   owner-only `$XDG_RUNTIME_DIR/omapandora/`. The visualizer's cava config is
   piped to cava, never written to disk.
 - It stops only the cava it started for its own visualizer. A cava you run
@@ -196,6 +210,7 @@ pithos or cava, and it does **not** delete your pins.
 
 ```bash
 rm -f ~/.config/omarchy/omapandora-pins.json   # optional
+rm -f ~/.config/omarchy/omapandora-window.json # optional
 gdbus call --session --dest org.mpris.MediaPlayer2.io.github.Pithos --object-path /org/mpris/MediaPlayer2 --method org.mpris.MediaPlayer2.Quit  # quit Pithos if it is still running
 omarchy pkg drop pithos cava                    # only if nothing else needs them
 ```

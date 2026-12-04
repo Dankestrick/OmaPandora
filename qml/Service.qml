@@ -349,10 +349,20 @@ Item {
 
   // Tiled or floating full player, remembered in its own small file.
   property bool windowTiled: false
+  // Lyrics are off until the user turns them on in the full player. Saved
+  // with the window choice in omapandora-window.json.
+  property bool lyricsEnabled: false
+  function saveWindowPrefs() {
+    windowFile.setText(JSON.stringify({ tiled: windowTiled, lyrics: lyricsEnabled }) + "\n")
+  }
   function setWindowTiled(on) {
     windowTiled = !!on
-    windowFile.setText(JSON.stringify({ tiled: windowTiled }) + "\n")
+    saveWindowPrefs()
     runHypr(layoutBatch())
+  }
+  function setLyricsEnabled(on) {
+    lyricsEnabled = !!on
+    saveWindowPrefs()
   }
 
   IpcHandler {
@@ -412,44 +422,80 @@ Item {
   }
 
   // ── Lyrics (full player) ──────────────────────
-  // Synced lyrics from lrclib.net (helpers/lyrics), looked up only while the
-  // full player is open. Lines are [{ time, text }].
+  // Off until the user turns Lyrics on. While it's on, synced lyrics come from
+  // lrclib.net (helpers/lyrics) only while the full player is open.
+  // Lines are [{ time, text }], capped at parse time.
   readonly property string lyricsHelper: Api.helperPath(Qt.resolvedUrl("../helpers/lyrics"))
   property var lyricLines: []
   property string lyricState: "none"   // "loading", "ready" or "none"
   property string lyricsFetchedKey: ""
-  readonly property string lyricsKey: uiVisible && displayMode === "full" && connected && title !== ""
+  // Key of the process that has actually started. A finish whose key doesn't
+  // match this (cancelled, player closed, Lyrics off, song changed) is dropped,
+  // including stdout from a helper that was stopped and is still exiting.
+  property string lyricRunKey: ""
+  readonly property string lyricsKey: lyricsEnabled && uiVisible && displayMode === "full" && connected && title !== ""
     ? artist + "\u0001" + title : ""
-  onLyricsKeyChanged: lyricsDebounce.restart()
+  onLyricsKeyChanged: syncLyricsKey()
+
+  function syncLyricsKey() {
+    lyricRunKey = ""
+    lyricsFetchedKey = ""
+    lyricsProc.pendingKey = ""
+    if (lyricsProc.running) lyricsProc.running = false
+    lyricLines = []
+    lyricState = "none"
+    if (!lyricsKey) lyricsDebounce.stop()
+    else lyricsDebounce.restart()
+  }
+
+  function requestLyrics() {
+    if (!lyricsKey || lyricsKey === lyricsFetchedKey) return
+    var key = lyricsKey
+    lyricsFetchedKey = key
+    lyricLines = []
+    lyricState = "loading"
+    // Clear the run key before stopping so a finish from the previous helper
+    // can't pass the check, even if it lands after this request is queued.
+    lyricRunKey = ""
+    lyricsProc.pendingKey = key
+    lyricsProc.running = false
+    var len = lengthSeconds > 0 && lengthSeconds < 36000 ? Math.round(lengthSeconds) : 0
+    lyricsProc.command = ["timeout", "25", lyricsHelper, artist, title, album, String(len)]
+    lyricsProc.running = true
+  }
+
+  function applyLyricDump(dump) {
+    if (!lyricRunKey || lyricRunKey !== lyricsKey || lyricRunKey !== lyricsProc.pendingKey) return
+    var out = []
+    var rows = String(dump || "").split("\n")
+    for (var i = 0; i < rows.length && out.length < 400; i++) {
+      var r = rows[i].match(/^\[(\d+):(\d+(?:\.\d+)?)\](.*)$/)
+      if (!r) continue
+      var line = r[3].trim()
+      if (line.length > 200) line = line.substring(0, 200)
+      var secs = parseInt(r[1], 10) * 60 + parseFloat(r[2])
+      if (!isFinite(secs)) continue
+      out.push({ time: secs, text: line })
+    }
+    lyricLines = out
+    lyricState = out.length ? "ready" : "none"
+  }
 
   Timer {
     id: lyricsDebounce
     interval: 400
-    onTriggered: {
-      if (!root.lyricsKey || root.lyricsKey === root.lyricsFetchedKey) return
-      root.lyricsFetchedKey = root.lyricsKey
-      root.lyricLines = []
-      root.lyricState = "loading"
-      lyricsProc.running = false
-      var len = root.lengthSeconds > 0 && root.lengthSeconds < 36000 ? Math.round(root.lengthSeconds) : 0
-      lyricsProc.command = ["timeout", "25", root.lyricsHelper, root.artist, root.title, root.album, String(len)]
-      lyricsProc.running = true
-    }
+    onTriggered: root.requestLyrics()
   }
 
   Process {
     id: lyricsProc
+    property string pendingKey: ""
+    onStarted: {
+      var key = pendingKey
+      root.lyricRunKey = (key && key === root.lyricsKey) ? key : ""
+    }
     stdout: StdioCollector {
-      onStreamFinished: {
-        var out = []
-        var rows = String(text).split("\n")
-        for (var i = 0; i < rows.length; i++) {
-          var r = rows[i].match(/^\[(\d+):(\d+(?:\.\d+)?)\](.*)$/)
-          if (r) out.push({ time: parseInt(r[1]) * 60 + parseFloat(r[2]), text: r[3].trim() })
-        }
-        root.lyricLines = out
-        root.lyricState = out.length ? "ready" : "none"
-      }
+      onStreamFinished: root.applyLyricDump(text)
     }
   }
 
@@ -523,10 +569,20 @@ Item {
     printErrors: false
     atomicWrites: true
     onLoaded: {
-      try { root.windowTiled = JSON.parse(text()).tiled === true } catch (e) { root.windowTiled = false }
+      try {
+        var saved = JSON.parse(text())
+        root.windowTiled = saved.tiled === true
+        root.lyricsEnabled = saved.lyrics === true
+      } catch (e) {
+        root.windowTiled = false
+        root.lyricsEnabled = false
+      }
     }
   }
 
-  Component.onCompleted: refresh()
+  Component.onCompleted: {
+    refresh()
+    if (lyricsKey) lyricsDebounce.restart()
+  }
   onPithosPlayerChanged: refresh()
 }

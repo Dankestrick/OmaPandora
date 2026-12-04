@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.4
+
+- Lyrics are off until you turn them on with the Lyrics switch in Now Playing
+  (saved in `~/.config/omarchy/omapandora-window.json`). Nothing is sent to lrclib.net while it's off. Closing the full player, leaving the
+  full player, or turning Lyrics off stops a lookup that's already running.
+- The lyric ticker only builds the words around the one being sung, and a song
+  is capped when it comes in (400 lines, 24 words a line, 2000 words).
+- The full player opened from a keybind or another shell command goes to the
+  monitor you're on, not the last one it used.
+
 ## 0.1.3
 
 - Lyrics in the full player: songs with synced lyrics on lrclib.net show them
