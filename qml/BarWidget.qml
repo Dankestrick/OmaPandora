@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "Api.js" as Api
 
@@ -10,8 +11,8 @@ BarWidget {
 
   readonly property var pandora: bar && bar.shell
     ? bar.shell.serviceFor("io.github.dankestrick.omapandora") : null
-  readonly property color foreground: bar ? bar.foreground : Color.foreground
-  readonly property color muted: Color.muted
+  readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
+  readonly property color muted: Commons.Color.muted
   readonly property string barText: pandora
     ? Api.barTrackText(pandora.title, pandora.artist,
       pandora.showTrackTitle, pandora.showArtistName, pandora.playing,
@@ -407,8 +408,8 @@ BarWidget {
           anchors.left: parent.left
           anchors.verticalCenter: parent.verticalCenter
           radius: Style.cornerRadius
-          color: Style.normalFillFor(root.foreground, Color.accent)
-          borderSpec: Border.controlSpec("normal", root.foreground, Color.accent)
+          color: Style.normalFillFor(root.foreground, Commons.Color.accent)
+          borderSpec: Border.controlSpec("normal", root.foreground, Commons.Color.accent)
 
           ArtImage {
             id: miniArt
@@ -461,8 +462,8 @@ BarWidget {
               id: likeButton
               iconText: root.pandora && root.pandora.loved ? "󰋑" : "󰋕"
               iconSize: Style.font.body
-              foreground: Color.urgent
-              accent: Color.urgent
+              foreground: Commons.Color.urgent
+              accent: Commons.Color.urgent
               enabled: root.pandora && root.pandora.hasMedia
               horizontalPadding: Style.space(4)
               verticalPadding: Style.space(2)
@@ -476,7 +477,7 @@ BarWidget {
             visible: root.pandora && root.pandora.artist !== ""
             textFormat: Text.PlainText
             text: root.pandora ? root.pandora.artist : ""
-            color: Color.accent
+            color: Commons.Color.accent
             font.family: root.bar ? root.bar.fontFamily : Style.font.family
             font.pixelSize: Style.font.bodySmall
             elide: Text.ElideRight

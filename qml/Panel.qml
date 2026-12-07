@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "Api.js" as Api
 
@@ -28,12 +29,12 @@ Item {
   readonly property string pluginId: manifest && manifest.id
     ? String(manifest.id) : "io.github.dankestrick.omapandora"
   WindowLook { id: windowLook }
-  readonly property color foreground: Color.foreground
+  readonly property color foreground: Commons.Color.foreground
   // Opaque forces a solid fill. Transparent and glassy keep today's 80%.
   // Glassy blurs that see-through fill in Hyprland.
-  readonly property color background: Util.alpha(Color.background, windowLook.opaque ? 1 : 0.8)
-  readonly property color accent: Color.accent
-  readonly property color muted: Color.muted
+  readonly property color background: Util.alpha(Commons.Color.background, windowLook.opaque ? 1 : 0.8)
+  readonly property color accent: Commons.Color.accent
+  readonly property color muted: Commons.Color.muted
   readonly property string fontFamily: Style.font.family
   readonly property bool connected: service && service.connected
   readonly property bool miniMode: !!(service && service.displayMode === "mini")
@@ -452,7 +453,7 @@ Item {
                     readonly property string pinsError: root.service ? root.service.pinsError : ""
                     visible: root.pinnedStations.length === 0 || pinsError !== ""
                     text: pinsError !== "" ? pinsError : "Pin a station with C"
-                    color: pinsError !== "" ? Color.urgent : root.muted
+                    color: pinsError !== "" ? Commons.Color.urgent : root.muted
                     font.family: root.fontFamily
                     font.pixelSize: Style.font.caption
                     wrapMode: Text.WordWrap
@@ -982,7 +983,7 @@ Item {
                   visible: root.service && root.service.lastError !== ""
                   textFormat: Text.PlainText
                   text: root.service ? root.service.lastError : ""
-                  color: Color.urgent
+                  color: Commons.Color.urgent
                   font.family: root.fontFamily
                   font.pixelSize: Style.font.caption
                   wrapMode: Text.WordWrap
@@ -1081,8 +1082,8 @@ Item {
                     id: footerLike
                     iconText: root.service && root.service.loved ? "󰋑" : "󰋕"
                     iconSize: Style.font.body
-                    foreground: Color.urgent
-                    accent: Color.urgent
+                    foreground: Commons.Color.urgent
+                    accent: Commons.Color.urgent
                     enabled: root.connected && root.service && root.service.hasMedia
                     horizontalPadding: Style.space(4)
                     verticalPadding: Style.space(2)
@@ -1223,7 +1224,7 @@ Item {
       Rectangle {
         anchors.fill: parent
         visible: root.shortcutHelpOpen
-        color: Util.alpha(Color.background, 0.82)
+        color: Util.alpha(Commons.Color.background, 0.82)
         z: 20
 
         MouseArea {
@@ -1236,7 +1237,7 @@ Item {
           width: Math.min(parent.width - Style.space(80), Style.space(560))
           height: helpColumn.implicitHeight + Style.space(32)
           radius: Style.cornerRadius
-          color: Util.alpha(Color.background, 0.94)
+          color: Util.alpha(Commons.Color.background, 0.94)
           borderSpec: Border.controlSpec("normal", root.foreground, root.accent)
 
           Column {

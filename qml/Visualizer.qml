@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import "Api.js" as Api
 
 Item {
@@ -9,8 +10,8 @@ Item {
 
   property bool playing: false
   property bool active: visible
-  property color barColor: Color.accent
-  property color dimColor: Color.muted
+  property color barColor: Commons.Color.accent
+  property color dimColor: Commons.Color.muted
   property int barCount: 56
 
   property var levels: blankLevels()
