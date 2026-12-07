@@ -1,18 +1,26 @@
 #!/usr/bin/env bash
 # OmaPandora lyrics helper — synced (LRC) lyrics for the full player from lrclib.net, the same
 # primary source Caelestia uses. Prints the LRC text, or nothing.
-# usage: lyrics <artist> <title> [album] [duration-seconds]
+# usage: lyrics  (reads one JSON line on stdin: {"artist","title","album","duration"})
+# The song never goes in a command line, here or in the tools it runs, so
+# other local users can't read it from the process list.
 set -uo pipefail
 # Network: two HTTPS requests to lrclib.net (only), 8 s each, bodies capped at
 # 4 MB, no redirects. It sends the song's artist, title, album and length.
-uri() { jq -rn --arg s "$1" '$s|@uri'; }
 ua="OmaPandora (Omarchy plugin)"
-artist="${1:-}"; title="${2:-}"; album="${3:-}"; dur="${4:-}"
+IFS= read -r -t 5 -n 4096 req || [[ -n ${req:-} ]] || exit 0
+# Query strings are built by jq from stdin; the length is digits only.
+query() { jq -r "$1" 2>/dev/null <<<"$req"; }
+title=$(query '.title // "" | tostring')
 [[ -n $title ]] || exit 0
-
-q="artist_name=$(uri "$artist")&track_name=$(uri "$title")"
-[[ -n $album ]] && q+="&album_name=$(uri "$album")"
-[[ -n $dur && $dur -gt 0 ]] && q+="&duration=$dur"
+dur=$(query '.duration // 0 | tonumber? // 0 | floor | if . > 0 and . < 36000 then . else 0 end')
+[[ $dur =~ ^[0-9]+$ ]] || dur=0
+q=$(query '"artist_name=" + (.artist // "" | tostring | @uri) + "&track_name=" + (.title // "" | tostring | @uri) + (if (.album // "") != "" then "&album_name=" + (.album | tostring | @uri) else "" end)')
+[[ $dur -gt 0 ]] && q+="&duration=$dur"
+sq=$(query '"artist_name=" + (.artist // "" | tostring | @uri) + "&track_name=" + (.title // "" | tostring | @uri)')
+# curl reads its URL from a config on stdin (-K -), not from its arguments.
+# @uri leaves only unreserved characters and %XX, so the quotes are safe.
+fetch() { printf 'url = "https://lrclib.net/api/%s"\n' "$1" | curl -fsS --proto =https --max-redirs 0 --max-time 8 --max-filesize 4000000 -A "$ua" -K - 2>/dev/null; }
 
 # lrclib has junk uploads ("[00:00.00]probe"), so require a real song's worth
 # of timed lines, and prefer the closest duration among search results.
@@ -20,12 +28,13 @@ good() { [[ $(grep -cE '^\[[0-9]+:[0-9]+' <<<"$1") -ge 6 ]]; }
 
 # The record lrclib matched: its lyrics, and which track it is (shown in
 # the full player's lyrics line).
-rec=$(curl -fsS --proto =https --max-redirs 0 --max-time 8 --max-filesize 4000000 -A "$ua" "https://lrclib.net/api/get?$q" 2>/dev/null)
+rec=$(fetch "get?$q")
 s=$(jq -r '.syncedLyrics // empty' 2>/dev/null <<<"$rec")
 if ! good "$s"; then
-  rec=$(curl -fsS --proto =https --max-redirs 0 --max-time 8 --max-filesize 4000000 -A "$ua" "https://lrclib.net/api/search?artist_name=$(uri "$artist")&track_name=$(uri "$title")" 2>/dev/null \
-      | jq -c --argjson d "${dur:-0}" '
-          map(select((.syncedLyrics // "") | test("\\[[0-9]+:[0-9]+.*\\n.*\\[[0-9]+:[0-9]+.*\\n.*\\[[0-9]+:[0-9]+.*\\n.*\\[[0-9]+:[0-9]+.*\\n.*\\[[0-9]+:[0-9]+.*\\n.*\\[[0-9]+:[0-9]+")))
+  rec=$(fetch "search?$sq" \
+      | D=$dur jq -c '
+          (env.D | tonumber) as $d
+          | map(select((.syncedLyrics // "") | test("\\[[0-9]+:[0-9]+.*\\n.*\\[[0-9]+:[0-9]+.*\\n.*\\[[0-9]+:[0-9]+.*\\n.*\\[[0-9]+:[0-9]+.*\\n.*\\[[0-9]+:[0-9]+.*\\n.*\\[[0-9]+:[0-9]+")))
           | sort_by(if $d > 0 then ((.duration // 0) - $d | fabs) else 0 end)
           | .[0] // empty' 2>/dev/null)
   s=$(jq -r '.syncedLyrics // empty' 2>/dev/null <<<"$rec")

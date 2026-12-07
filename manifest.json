@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.dankestrick.omapandora",
   "name": "OmaPandora",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "author": "Dankestrick",
   "license": "MIT",
   "description": "Pandora for the Omarchy bar: a mini player and full player that play through Pithos and follow your theme.",

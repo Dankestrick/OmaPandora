@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.6
+
+- Lyrics lookups pass the song on stdin. The artist, title and album no longer
+  go in any command line (the helper, `jq` or `curl`), so other users on the
+  PC can't read them from the process list.
+
 ## 0.1.5
 
 - Works with Omarchy 4.6 and Qt 6.12: every theme color now comes through

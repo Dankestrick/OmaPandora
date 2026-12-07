@@ -460,7 +460,10 @@ Item {
     lyricsProc.pendingKey = key
     lyricsProc.running = false
     var len = lengthSeconds > 0 && lengthSeconds < 36000 ? Math.round(lengthSeconds) : 0
-    lyricsProc.command = ["timeout", "25", lyricsHelper, artist, title, album, String(len)]
+    // The song goes in on stdin, never in the command line, where other
+    // local users could read it from the process list.
+    lyricsProc.pendingInput = JSON.stringify({ artist: artist, title: title, album: album, duration: len }) + "\n"
+    lyricsProc.command = ["timeout", "25", lyricsHelper]
     lyricsProc.running = true
   }
 
@@ -490,9 +493,13 @@ Item {
   Process {
     id: lyricsProc
     property string pendingKey: ""
+    property string pendingInput: ""
+    stdinEnabled: true
     onStarted: {
       var key = pendingKey
       root.lyricRunKey = (key && key === root.lyricsKey) ? key : ""
+      write(pendingInput)
+      pendingInput = ""
     }
     stdout: StdioCollector {
       onStreamFinished: root.applyLyricDump(text)
